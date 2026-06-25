@@ -1,0 +1,11 @@
+
+═══════════════════════════════════════
+  🏆 Kora Scraper Server 🏆
+  ───────────────────────────
+  ✓ يعمل على: http://localhost:3000
+  ✓ المباريات: http://localhost:3000/api/matches/today
+  ✓ الترتيب:   http://localhost:3000/api/standings
+  ✓ تجربة:     افتح الرابط في المتصفح
+═══════════════════════════════════════
+  
+[worldfootball] فشل: Request failed with status code 403

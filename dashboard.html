@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kora Scraper - المباريات المباشرة</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #0a0a1a;
+      color: #fff;
+      min-height: 100vh;
+    }
+    .header {
+      background: linear-gradient(135deg, #1b5e20, #2e7d32);
+      padding: 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 24px; }
+    .header p { color: #a5d6a7; font-size: 13px; margin-top: 4px; }
+    .container { max-width: 800px; margin: 0 auto; padding: 16px; }
+    .match-card {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid #2a2a4a;
+      transition: transform 0.2s;
+    }
+    .match-card:hover { transform: translateY(-2px); }
+    .match-league {
+      font-size: 11px;
+      color: #90caf9;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .match-league .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.live { background: #4caf50; animation: pulse 1.5s infinite; }
+    .dot.finished { background: #f44336; }
+    .dot.scheduled { background: #9e9e9e; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .match-body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .team {
+      flex: 1;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .team:first-child { text-align: left; }
+    .team:last-child { text-align: right; }
+    .score {
+      font-size: 28px;
+      font-weight: 900;
+      min-width: 80px;
+      text-align: center;
+    }
+    .live-score { color: #4caf50; }
+    .finished-score { color: #f44336; }
+    .scheduled-score { color: #9e9e9e; font-size: 18px; }
+    .match-status {
+      text-align: center;
+      margin-top: 8px;
+      font-size: 11px;
+    }
+    .match-status .live-badge {
+      display: inline-block;
+      background: #4caf50;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+      animation: pulse 1.5s infinite;
+    }
+    .match-status .finished-badge {
+      display: inline-block;
+      background: #f44336;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #90caf9;
+    }
+    .loading .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #1a1a2e;
+      border-top: 3px solid #4caf50;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error {
+      text-align: center;
+      padding: 40px;
+      color: #ef5350;
+    }
+    .refresh-btn {
+      display: block;
+      margin: 20px auto;
+      padding: 10px 24px;
+      background: #1b5e20;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .refresh-btn:hover { background: #2e7d32; }
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin: 16px 0;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 10px 16px;
+      border: 1px solid #2a2a4a;
+      background: #1a1a2e;
+      color: #fff;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .search-box button {
+      padding: 10px 20px;
+      background: #1b5e20;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .search-box button:hover { background: #2e7d32; }
+    .search-result { padding: 8px 0; border-bottom: 1px solid #2a2a4a; font-size: 13px; }
+    .status-nav {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+    .status-nav button {
+      padding: 6px 16px;
+      border: 1px solid #2a2a4a;
+      background: transparent;
+      color: #fff;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .status-nav button.active {
+      background: #1b5e20;
+      border-color: #1b5e20;
+    }
+    .server-status {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+      font-size: 12px;
+    }
+    .server-status .ok { color: #4caf50; }
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: #444;
+      font-size: 11px;
+    }
+    .no-matches {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🏆 Kora Scraper</h1>
+    <p>متابعة المباريات المباشرة - مجاناً</p>
+  </div>
+
+  <div class="container">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="ابحث عن فريق أو مباراة..." onkeydown="if(event.key==='Enter') doSearch()">
+      <button onclick="doSearch()">بحث</button>
+    </div>
+    <div id="searchResults"></div>
+    <div class="status-nav">
+      <button class="active" onclick="filterMatches('all')">الكل</button>
+      <button onclick="filterMatches('live')">مباشر</button>
+      <button onclick="filterMatches('finished')">منتهية</button>
+      <button onclick="filterMatches('scheduled')">قادمة</button>
+    </div>
+
+    <button class="refresh-btn" onclick="loadMatches()">🔄 تحديث المباريات</button>
+    <div id="matches-container"><div class="loading"><div class="spinner"></div>جاري تحميل المباريات...</div></div>
+    <div class="server-status" id="server-status">⏳ الاتصال بالخادم...</div>
+  </div>
+
+  <div class="footer">
+    Kora Scraper v1.0 • يعمل على بيانات scraping من مصادر مجانية
+  </div>
+
+  <script>
+    let allMatches = [];
+    let currentFilter = 'all';
+    const API = window.location.origin || `http://${window.location.hostname}:3000`;
+
+    async function loadMatches() {
+      const container = document.getElementById('matches-container');
+      const status = document.getElementById('server-status');
+
+      container.innerHTML = '<div class="loading"><div class="spinner"></div>جاري تحميل المباريات...</div>';
+      status.innerHTML = '⏳ الاتصال بالخادم...';
+      status.className = 'server-status';
+
+      try {
+        const res = await fetch(`${API}/api/matches/today`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data.success && data.matches) {
+          allMatches = data.matches;
+          status.innerHTML = '✅ متصل بالخادم';
+          status.className = 'server-status ok';
+          renderMatches();
+        } else {
+          throw new Error('بيانات غير صالحة');
+        }
+      } catch (e) {
+        container.innerHTML = `
+          <div class="error">
+            <div style="font-size:48px;margin-bottom:12px;">⚠️</div>
+            <p>لا يمكن الاتصال بخادم البيانات</p>
+            <p style="font-size:12px;margin-top:8px;color:#888;">${e.message}</p>
+            <p style="font-size:12px;margin-top:4px;color:#666;">
+              تأكد من تشغيل السيرفر:<br>
+              <code style="background:#1a1a2e;padding:4px 8px;border-radius:4px;">cd server && npm start</code>
+            </p>
+          </div>`;
+        status.innerHTML = '❌ غير متصل';
+        status.className = 'server-status';
+      }
+    }
+
+    function filterMatches(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.status-nav button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.status-nav button').forEach(b => {
+        if (b.textContent.includes({ all: 'الكل', live: 'مباشر', finished: 'منتهية', scheduled: 'قادمة' }[filter])) {
+          b.classList.add('active');
+        }
+      });
+      renderMatches();
+    }
+
+    function renderMatches() {
+      const container = document.getElementById('matches-container');
+      let filtered = allMatches;
+
+      if (currentFilter === 'live') filtered = allMatches.filter(m => m.status === '1H' || m.status === '2H' || m.status === 'HT' || m.status === 'LIVE');
+      else if (currentFilter === 'finished') filtered = allMatches.filter(m => m.status === 'FT');
+      else if (currentFilter === 'scheduled') filtered = allMatches.filter(m => m.status === 'NS' || m.status === 'TBD');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="no-matches">لا توجد مباريات في هذا التصنيف</div>';
+        return;
+      }
+
+      const leagues = {};
+      filtered.forEach(m => {
+        const key = m.league?.name || 'أخرى';
+        if (!leagues[key]) leagues[key] = [];
+        leagues[key].push(m);
+      });
+
+      let html = '';
+      Object.entries(leagues).forEach(([leagueName, matches]) => {
+        html += `<div style="margin-bottom:16px;">`;
+        html += `<h3 style="font-size:13px;color:#90caf9;margin-bottom:8px;padding-right:4px;">${leagueName}</h3>`;
+        matches.forEach(m => {
+          const isLive = m.status === '1H' || m.status === '2H' || m.status === 'HT' || m.status === 'LIVE';
+          const isFinished = m.status === 'FT';
+          const isScheduled = !isLive && !isFinished;
+          const dotClass = isLive ? 'live' : isFinished ? 'finished' : 'scheduled';
+          const scoreClass = isLive ? 'live-score' : isFinished ? 'finished-score' : 'scheduled-score';
+          const scoreDisplay = m.homeScore != null ? `${m.homeScore} - ${m.awayScore}` : 'VS';
+
+          html += `<div class="match-card">
+            <div class="match-league"><span class="dot ${dotClass}"></span>${m.league?.name || 'مباراة'}</div>
+            <div class="match-body">
+              <div class="team">${m.homeTeam?.name || 'فريق'}</div>
+              <div class="score ${scoreClass}">${scoreDisplay}</div>
+              <div class="team">${m.awayTeam?.name || 'فريق'}</div>
+            </div>
+            <div class="match-status">
+              ${isLive ? `<span class="live-badge">🔴 LIVE ${m.elapsed || ''}'</span>` : ''}
+              ${isFinished ? `<span class="finished-badge">انتهت</span>` : ''}
+              ${isScheduled ? `<span style="color:#666;">مباراة قادمة</span>` : ''}
+            </div>
+          </div>`;
+        });
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    async function doSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      const container = document.getElementById('searchResults');
+      if (!q) { container.innerHTML = ''; return; }
+      container.innerHTML = '<div class="loading"><div class="spinner"></div>جاري البحث...</div>';
+      try {
+        const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+        const data = await res.json();
+        if (data.success && data.results) {
+          container.innerHTML = '<h3 style="font-size:13px;color:#90caf9;margin-bottom:8px;">نتائج البحث</h3>' +
+            data.results.map(r => `<div class="search-result">${r}</div>`).join('');
+        } else {
+          container.innerHTML = '<div class="error">خطأ في البحث</div>';
+        }
+      } catch (e) {
+        container.innerHTML = '<div class="error">لا يمكن الاتصال بالسيرفر</div>';
+      }
+    }
+
+    loadMatches();
+    setInterval(loadMatches, 60000);
+  </script>
+</body>
+</html>
